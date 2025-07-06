@@ -1,7 +1,6 @@
 import React, { Suspense, useState, useEffect } from 'react'
-import { Route, Switch, useLocation } from 'react-router-dom'
+import { Route, Routes, useLocation } from 'react-router-dom'
 import styled from 'styled-components'
-import GoogleAnalyticsReporter from '../components/analytics/GoogleAnalyticsReporter'
 import Header from '../components/Header'
 import URLWarning from '../components/Header/URLWarning'
 import Popups from '../components/Popups'
@@ -17,6 +16,7 @@ import { ExternalLink, TYPE } from 'theme'
 import { useActiveNetworkVersion, useSubgraphStatus } from 'state/application/hooks'
 import { DarkGreyCard } from 'components/Card'
 import { SUPPORTED_NETWORK_VERSIONS, EthereumNetworkInfo, OptimismNetworkInfo } from 'constants/networks'
+import { Link } from 'rebass'
 
 const AppWrapper = styled.div`
   display: flex;
@@ -34,12 +34,12 @@ const HeaderWrapper = styled.div`
   z-index: 2;
 `
 
-const BodyWrapper = styled.div<{ warningActive?: boolean }>`
+const BodyWrapper = styled.div<{ $warningActive?: boolean }>`
   display: flex;
   flex-direction: column;
   width: 100%;
   padding-top: 40px;
-  margin-top: ${({ warningActive }) => (warningActive ? '140px' : '100px')};
+  margin-top: ${({ $warningActive }) => ($warningActive ? '140px' : '100px')};
   align-items: center;
   flex: 1;
   overflow-y: auto;
@@ -66,7 +66,7 @@ const Hide1080 = styled.div`
   }
 `
 
-const WarningWrapper = styled.div`
+const BannerWrapper = styled.div`
   width: 100%;
   display: flex;
   justify-content: center;
@@ -80,6 +80,21 @@ const WarningBanner = styled.div`
   width: 100%;
   text-align: center;
   font-weight: 500;
+`
+
+const UrlBanner = styled.div`
+  background-color: ${({ theme }) => theme.pink1};
+  padding: 1rem 0.75rem;
+  color: white;
+  font-size: 14px;
+  width: 100%;
+  text-align: center;
+  font-weight: 500;
+`
+
+const Decorator = styled.span`
+  text-decoration: underline;
+  color: white;
 `
 
 const BLOCK_DIFFERENCE_THRESHOLD = 30
@@ -117,8 +132,7 @@ export default function App() {
 
   return (
     <Suspense fallback={null}>
-      <Route component={GoogleAnalyticsReporter} />
-      <Route component={DarkModeQueryParamReader} />
+      <DarkModeQueryParamReader />
       {loading ? (
         <LocalLoader fill={true} />
       ) : (
@@ -126,13 +140,21 @@ export default function App() {
           <URLWarning />
           <HeaderWrapper>
             {showNotSyncedWarning && (
-              <WarningWrapper>
+              <BannerWrapper>
                 <WarningBanner>
                   {`Warning: 
                   Data has only synced to  block ${subgraphStatus.syncedBlock} (out of ${subgraphStatus.headBlock}). Please check back soon.`}
                 </WarningBanner>
-              </WarningWrapper>
+              </BannerWrapper>
             )}
+            <BannerWrapper>
+              <UrlBanner>
+                {`info.uniswap.org is being deprecated on June 11th. Explore the new combined V2 and V3 analytics at `}
+                <Link href={'https://app.uniswap.org/explore'}>
+                  <Decorator>app.uniswap.org</Decorator>
+                </Link>
+              </UrlBanner>
+            </BannerWrapper>
             <Hide1080>
               <TopBar />
             </Hide1080>
@@ -153,15 +175,15 @@ export default function App() {
               </BodyWrapper>
             </AppWrapper>
           ) : (
-            <BodyWrapper warningActive={showNotSyncedWarning}>
+            <BodyWrapper $warningActive={showNotSyncedWarning}>
               <Popups />
-              <Switch>
-                <Route exact strict path="/:networkID?/pools/:address" component={PoolPage} />
-                <Route exact strict path="/:networkID?/pools" component={PoolsOverview} />
-                <Route exact strict path="/:networkID?/tokens/:address" component={RedirectInvalidToken} />
-                <Route exact strict path="/:networkID?/tokens" component={TokensOverview} />
-                <Route exact path="/:networkID?" component={Home} />
-              </Switch>
+              <Routes>
+                <Route path="/:networkID?/pools/:address" element={<PoolPage />} />
+                <Route path="/:networkID?/pools" element={<PoolsOverview />} />
+                <Route path="/:networkID?/tokens/:address" element={<RedirectInvalidToken />} />
+                <Route path="/:networkID?/tokens" element={<TokensOverview />} />
+                <Route path="/:networkID?" element={<Home />} />
+              </Routes>
               <Marginer />
             </BodyWrapper>
           )}
